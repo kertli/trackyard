@@ -1,0 +1,400 @@
+<div class="page">
+  @if (issue.error()) {
+    <p class="error" role="alert">{{ key() }}: {{ issue.error() }}</p>
+  }
+
+  @if (issue.data(); as i) {
+    <nav class="crumbs muted" aria-label="Breadcrumb">
+      <a
+        routerLink="/search"
+        [queryParams]="{ jql: 'project = ' + i.fields.project.key + ' ORDER BY updated DESC' }"
+        >{{ i.fields.project.name }}</a
+      >
+      @if (i.fields.parent; as parent) {
+        / <a [routerLink]="['/issue', parent.key]">{{ parent.key }}</a>
+      }
+      / <app-type-icon [type]="i.fields.issuetype" />{{ i.key }}
+    </nav>
+    <h1>{{ i.fields.summary }}</h1>
+
+    <div class="toolbar actions">
+      <button type="button" class="btn" (click)="edit()">
+        <span class="material-icons" aria-hidden="true">edit</span> Edit
+      </button>
+      <button type="button" class="btn" (click)="logWork()">
+        <span class="material-icons" aria-hidden="true">schedule</span> Log work
+      </button>
+      @if (!isMine(i.fields.assignee)) {
+        <button
+          type="button"
+          class="btn"
+          [disabled]="busy()"
+          (click)="assign(session.session()!.user)"
+        >
+          Assign to me
+        </button>
+      }
+      <button type="button" class="btn" [matMenuTriggerFor]="people" (click)="loadAssignees()">
+        Assign…
+      </button>
+      <mat-menu #people="matMenu">
+        <button mat-menu-item (click)="assign(null)">Unassigned</button>
+        @for (user of assignees.data(); track user.accountId ?? user.name) {
+          <button mat-menu-item (click)="assign(user)">{{ user.displayName }}</button>
+        } @empty {
+          <button mat-menu-item disabled>{{ assignees.error() || 'Loading people…' }}</button>
+        }
+      </mat-menu>
+
+      <span class="gap"></span>
+      @for (t of i.transitions; track t.id) {
+        <button type="button" class="btn" [disabled]="busy()" (click)="transition(t)">
+          {{ t.name }}
+        </button>
+      }
+      <span class="spacer"></span>
+      <a class="btn" [href]="browseUrl()" target="_blank" rel="noopener">
+        <span class="material-icons" aria-hidden="true">open_in_new</span> Open in Jira
+      </a>
+    </div>
+
+    <div class="columns">
+      <div>
+        <section class="panel">
+          <h2>Details</h2>
+          <dl class="body fields two">
+            <dt>Type</dt>
+            <dd><app-type-icon [type]="i.fields.issuetype" />{{ i.fields.issuetype.name }}</dd>
+            <dt>Status</dt>
+            <dd><app-status [status]="i.fields.status" /></dd>
+            <dt>Priority</dt>
+            <dd><app-priority [priority]="i.fields.priority" /></dd>
+            <dt>Resolution</dt>
+            <dd>{{ i.fields.resolution?.name ?? 'Unresolved' }}</dd>
+            <dt>Components</dt>
+            <dd>
+              @for (c of i.fields.components; track c.name) {
+                <span class="chip">{{ c.name }}</span>
+              } @empty {
+                None
+              }
+            </dd>
+            <dt>Labels</dt>
+            <dd>
+              @for (label of i.fields.labels; track label) {
+                <a
+                  class="chip"
+                  routerLink="/search"
+                  [queryParams]="{ jql: 'labels = &quot;' + label + '&quot;' }"
+                  >{{ label }}</a
+                >
+              } @empty {
+                None
+              }
+            </dd>
+            <dt>Affects versions</dt>
+            <dd>
+              @for (v of i.fields.versions; track v.name) {
+                <span class="chip">{{ v.name }}</span>
+              } @empty {
+                None
+              }
+            </dd>
+            <dt>Fix versions</dt>
+            <dd>
+              @for (v of i.fields.fixVersions; track v.name) {
+                <span class="chip">{{ v.name }}</span>
+              } @empty {
+                None
+              }
+            </dd>
+            @if (i.fields.environment) {
+              <dt>Environment</dt>
+              <dd>{{ i.fields.environment }}</dd>
+            }
+            @for (field of details(); track field.id) {
+              <dt>{{ field.name }}</dt>
+              <dd>{{ field.value }}</dd>
+            }
+          </dl>
+        </section>
+
+        <section class="panel">
+          <h2>Description</h2>
+          @if (i.renderedFields?.description; as html) {
+            <div class="body rich" [innerHTML]="html | richText: session.session()!.baseUrl"></div>
+          } @else {
+            <p class="body plain">{{ i.fields.description || 'No description.' }}</p>
+          }
+        </section>
+
+        @if (i.fields.attachment?.length) {
+          <section class="panel">
+            <h2>Attachments ({{ i.fields.attachment!.length }})</h2>
+            <table class="grid">
+              <tbody>
+                @for (file of i.fields.attachment; track file.id) {
+                  <tr>
+                    <td>
+                      <button type="button" class="link" (click)="download(file)">
+                        {{ file.filename }}
+                      </button>
+                    </td>
+                    <td class="muted">{{ file.author?.displayName }}</td>
+                    <td class="muted nowrap">{{ file.created | date: 'd MMM y' }}</td>
+                    <td class="num">{{ size(file.size) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+
+        @if (i.fields.subtasks?.length) {
+          <section class="panel">
+            <h2>Sub-tasks</h2>
+            <table class="grid">
+              <tbody>
+                @for (sub of i.fields.subtasks; track sub.id) {
+                  <tr>
+                    <td class="nowrap">
+                      <a [routerLink]="['/issue', sub.key]">{{ sub.key }}</a>
+                    </td>
+                    <td>{{ sub.fields.summary }}</td>
+                    <td class="num"><app-status [status]="sub.fields.status" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+
+        @if (i.fields.issuelinks?.length || links.data()?.length) {
+          <section class="panel">
+            <h2>Links</h2>
+            <table class="grid">
+              <tbody>
+                @for (link of i.fields.issuelinks; track link.id) {
+                  @let other = (link.inwardIssue ?? link.outwardIssue)!;
+                  <tr>
+                    <td class="muted nowrap">{{ linkLabel(link) }}</td>
+                    <td class="nowrap">
+                      <a [routerLink]="['/issue', other.key]">{{ other.key }}</a>
+                    </td>
+                    <td>{{ other.fields.summary }}</td>
+                    <td class="num"><app-status [status]="other.fields.status" /></td>
+                  </tr>
+                }
+                @for (link of links.data(); track link.id) {
+                  <tr>
+                    <td class="muted nowrap">web link</td>
+                    <td colspan="3">
+                      <a [href]="link.object.url" target="_blank" rel="noopener">{{
+                        link.object.title
+                      }}</a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+
+        <section class="panel">
+          <h2>Activity</h2>
+          <mat-tab-group
+            [selectedIndex]="tab()"
+            (selectedIndexChange)="tab.set($event)"
+            animationDuration="0ms"
+            mat-stretch-tabs="false"
+          >
+            <mat-tab [label]="'Comments (' + comments().length + ')'">
+              <div class="body">
+                @for (c of comments(); track c.id) {
+                  <article>
+                    <header>
+                      <app-avatar [name]="c.author.displayName" />
+                      <strong>{{ c.author.displayName }}</strong>
+                      <span class="muted">{{ c.created | date: 'd MMM y, HH:mm' }}</span>
+                    </header>
+                    @if (c.html) {
+                      <div
+                        class="rich"
+                        [innerHTML]="c.html | richText: session.session()!.baseUrl"
+                      ></div>
+                    } @else {
+                      <p class="plain">{{ c.body }}</p>
+                    }
+                  </article>
+                } @empty {
+                  <p class="muted">No comments yet.</p>
+                }
+                <form class="stack" (submit)="comment($event)">
+                  <textarea
+                    class="text-input"
+                    rows="3"
+                    aria-label="New comment"
+                    placeholder="Add a comment…"
+                    [value]="commentText()"
+                    (input)="commentText.set($any($event.target).value)"
+                  ></textarea>
+                  <div>
+                    <button
+                      type="submit"
+                      class="btn primary"
+                      [disabled]="busy() || !commentText().trim()"
+                    >
+                      Comment
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </mat-tab>
+
+            <mat-tab [label]="'Work log (' + (logs()?.length ?? 0) + ')'">
+              @if (longLog.error()) {
+                <p class="body error">{{ longLog.error() }}</p>
+              }
+              <table class="grid">
+                <thead>
+                  <tr>
+                    <th>Who</th>
+                    <th>When</th>
+                    <th>What</th>
+                    <th class="num">Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (log of logs(); track log.id) {
+                    <tr>
+                      <td class="nowrap">
+                        <app-avatar [name]="log.authorName" />{{ log.authorName }}
+                      </td>
+                      <td class="nowrap">{{ log.started | date: 'd MMM y, HH:mm' }}</td>
+                      <td>{{ log.comment }}</td>
+                      <td class="num">{{ log.seconds | duration }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="empty">
+                        {{ longLog.loading() ? 'Loading work log…' : 'No time logged yet.' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </mat-tab>
+
+            <mat-tab [label]="'History (' + history().length + ')'">
+              <table class="grid">
+                <tbody>
+                  @for (entry of history(); track entry.id) {
+                    <tr>
+                      <td class="nowrap">{{ entry.author?.displayName }}</td>
+                      <td class="nowrap muted">{{ entry.created | date: 'd MMM y, HH:mm' }}</td>
+                      <td>
+                        @for (item of entry.items; track $index) {
+                          <div>
+                            <strong>{{ item.field }}</strong>: {{ item.fromString || 'none' }} →
+                            {{ item.toString || 'none' }}
+                          </div>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td class="empty">No history.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </mat-tab>
+
+            <mat-tab label="Raw data">
+              <ng-template matTabContent>
+                <pre class="body">{{ i | json }}</pre>
+              </ng-template>
+            </mat-tab>
+          </mat-tab-group>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel">
+          <h2>People</h2>
+          <dl class="body fields">
+            <dt>Assignee</dt>
+            <dd>
+              <app-avatar [name]="i.fields.assignee?.displayName ?? ''" />{{
+                i.fields.assignee?.displayName ?? 'Unassigned'
+              }}
+            </dd>
+            <dt>Reporter</dt>
+            <dd>{{ i.fields.reporter?.displayName ?? 'Unknown' }}</dd>
+            <dt>Creator</dt>
+            <dd>{{ i.fields.creator?.displayName ?? 'Unknown' }}</dd>
+            <dt>Votes</dt>
+            <dd>{{ i.fields.votes?.votes ?? 0 }}</dd>
+            <dt>Watchers</dt>
+            <dd>
+              @for (w of watchers.data(); track w.accountId ?? w.name) {
+                <app-avatar [name]="w.displayName" />
+              } @empty {
+                {{ i.fields.watches?.watchCount ?? 0 }}
+                @if (i.fields.watches?.watchCount) {
+                  <button type="button" class="link" (click)="showWatchers()">Show</button>
+                }
+              }
+              @if (watchers.error()) {
+                <span class="error">{{ watchers.error() }}</span>
+              }
+            </dd>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <h2>Time tracking</h2>
+          <div class="body">
+            @for (row of time(); track row.label) {
+              <div class="time">
+                <span>{{ row.label }}</span>
+                <div class="bar"><i [style.width.%]="row.percent"></i></div>
+                <span>{{ (row.seconds | duration) || '—' }}</span>
+              </div>
+            }
+            <h3>Logged by</h3>
+            @for (person of loggedBy(); track $index) {
+              <div class="person">
+                <app-avatar [name]="person.name" />
+                <span>{{ person.name }}</span>
+                <span class="muted">{{ person.entries }}×</span>
+                <strong>{{ person.seconds | duration }}</strong>
+              </div>
+            } @empty {
+              <p class="muted">{{ longLog.loading() ? 'Loading…' : 'Nobody has logged time.' }}</p>
+            }
+            <button type="button" class="link" (click)="tab.set(1)">View work log</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Dates</h2>
+          <dl class="body fields">
+            <dt>Due</dt>
+            <dd>{{ (i.fields.duedate | date: 'd MMM y') ?? 'None' }}</dd>
+            <dt>Created</dt>
+            <dd>{{ i.fields.created | date: 'd MMM y, HH:mm' }}</dd>
+            <dt>Updated</dt>
+            <dd>{{ i.fields.updated | date: 'd MMM y, HH:mm' }}</dd>
+            @if (i.fields.resolutiondate) {
+              <dt>Resolved</dt>
+              <dd>{{ i.fields.resolutiondate | date: 'd MMM y, HH:mm' }}</dd>
+            }
+          </dl>
+        </section>
+      </aside>
+    </div>
+  } @else if (issue.loading()) {
+    <p class="muted">Fetching {{ key() }}…</p>
+  }
+</div>

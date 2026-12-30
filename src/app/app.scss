@@ -1,0 +1,148 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 14px;
+  background: var(--bar);
+  color: #fff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+nav {
+  display: flex;
+  height: 100%;
+
+  a {
+    display: flex;
+    align-items: center;
+    padding: 0 11px;
+    color: #dbe7f5;
+    border-bottom: 3px solid transparent;
+    border-top: 3px solid transparent;
+  }
+
+  a:hover,
+  a.on {
+    color: #fff;
+    text-decoration: none;
+    background: rgb(255 255 255 / 10%);
+  }
+
+  a.on {
+    border-bottom-color: #fff;
+  }
+}
+
+button.create {
+  border: 0;
+  border-radius: 3px;
+  padding: 5px 14px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.quick input {
+  width: 210px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  font: inherit;
+
+  &::placeholder {
+    color: #c8d9ee;
+  }
+}
+
+.topbar .icon,
+.topbar .user {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(255 255 255 / 12%);
+  }
+}
+
+.user app-avatar {
+  margin: 0;
+}
+
+.who {
+  display: grid;
+  padding: 6px 16px 10px;
+}
+
+.activity {
+  position: sticky;
+  top: 46px;
+  z-index: 10;
+  height: 3px;
+  margin-bottom: -3px;
+}
+
+.activity mat-progress-bar {
+  --mat-progress-bar-track-height: 3px;
+  --mat-progress-bar-active-indicator-height: 3px;
+}
+
+main {
+  flex: 1;
+}
+
+footer {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+}
+
+@media (width <= 900px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  nav {
+    height: 34px;
+  }
+
+  .activity {
+    position: static;
+  }
+}

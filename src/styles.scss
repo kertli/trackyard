@@ -1,0 +1,408 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: (
+        plain-family: (
+          'Segoe UI',
+          system-ui,
+          sans-serif,
+        ),
+        brand-family: (
+          'Segoe UI',
+          system-ui,
+          sans-serif,
+        ),
+      ),
+      density: -3,
+    )
+  );
+
+  --bar: #1f4a7c;
+  --accent: #2f74c5;
+  --page: #fff;
+  --panel: #fff;
+  --head: #f3f6f9;
+  --line: #d0d7df;
+  --text: #2b3038;
+  --muted: #636b76;
+  --link: #1c5fae;
+  --ok: #1f7a3d;
+  --warn: #7d5700;
+  --bad: #c23a2f;
+  --new-bg: #e1e8f2;
+  --new-text: #34496b;
+  --progress-bg: #ffe59a;
+  --progress-text: #4d3b00;
+  --done-bg: #1f7a3d;
+  --done-text: #fff;
+
+  // Material's dialog and dropdown menus, matched to the rest of the app.
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--panel),
+      container-shape: 6px,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-color: var(--panel),
+      container-shape: 4px,
+      item-label-text-color: var(--text),
+      item-label-text-size: 13px,
+      item-label-text-tracking: normal,
+    )
+  );
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --bar: #16345a;
+  --page: #15181d;
+  --panel: #1b2027;
+  --head: #232a33;
+  --line: #343d49;
+  --text: #dde3ea;
+  --muted: #9ba5b3;
+  --link: #7fb6f2;
+  --ok: #6fce93;
+  --warn: #e8b85a;
+  --bad: #ff8a80;
+  --new-bg: #33415a;
+  --new-text: #d6e2f5;
+  --progress-bg: #6b5410;
+  --progress-text: #ffeeb8;
+  --done-bg: #1d5c34;
+  --done-text: #d8f5e2;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font:
+    13px/1.45 'Segoe UI',
+    system-ui,
+    sans-serif;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page {
+  padding: 16px 20px 32px;
+}
+
+.page-head,
+.toolbar,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-head {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  > span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .text-input,
+  .select {
+    width: 100%;
+    height: 32px;
+  }
+
+  textarea.text-input {
+    height: auto;
+    padding: 8px;
+    resize: vertical;
+  }
+}
+
+.row > .field {
+  flex: 1;
+  min-width: 160px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--link);
+}
+
+.hint {
+  color: var(--muted);
+}
+
+// Dialogs. Material's own content styles set `display: block`, hence the longer selectors.
+.cdk-overlay-container {
+  .mat-mdc-menu-panel {
+    border: 1px solid var(--line);
+  }
+
+  .mat-mdc-menu-content {
+    padding: 4px 0;
+  }
+
+  .mat-mdc-menu-item.mat-mdc-menu-item {
+    min-height: 30px;
+  }
+
+  h2.dialog-head {
+    margin: 0;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--head);
+    color: var(--text);
+    font:
+      700 15px/1.4 'Segoe UI',
+      system-ui,
+      sans-serif;
+    letter-spacing: normal;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  mat-dialog-content.stack {
+    display: flex;
+    gap: 12px;
+    max-height: 70vh;
+    padding: 14px 16px;
+    color: var(--text);
+    font:
+      13px/1.45 'Segoe UI',
+      system-ui,
+      sans-serif;
+    letter-spacing: normal;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    .row {
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .check {
+      align-self: flex-end;
+      height: 32px;
+    }
+
+    .error {
+      margin: 0;
+    }
+  }
+
+  mat-dialog-actions.dialog-foot {
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--head);
+  }
+}
+
+.panel {
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+
+  > h2 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--head);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  > .body {
+    padding: 10px;
+  }
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--head);
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  th button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  tbody tr:not(.group):hover {
+    background: color-mix(in srgb, var(--link) 8%, transparent);
+  }
+
+  .group th {
+    background: var(--head);
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .empty {
+    padding: 24px;
+    color: var(--muted);
+    text-align: center;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  margin: 0 0 10px;
+  color: var(--bad);
+}
+
+.select,
+.text-input {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--head);
+    text-decoration: none;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &.primary,
+  &[aria-pressed='true'] {
+    border-color: var(--link);
+    background: var(--link);
+    color: var(--panel);
+  }
+
+  .material-icons {
+    font-size: 16px;
+  }
+}
+
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+
+  > i {
+    display: block;
+    height: 100%;
+    background: var(--link);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
